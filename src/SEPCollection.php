@@ -3,6 +3,7 @@ namespace TurboLabIt\ServiceEntityPlusBundle;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\Pagination\Page;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use TurboLabIt\Foreachable\ForeachableCollection;
 
@@ -100,6 +101,13 @@ abstract class SEPCollection extends ForeachableCollection
             return count($entities);
         }
 
+        // what OffsetPaginator (WindowPage) and CursorPaginator (CursorPage) return, ORM 3.7+:
+        // their count() is the number of items on the page, not the total
+        if( $entities instanceof Page ) {
+            return $entities->getTotalCount();
+        }
+
+        // the legacy Paginator (deprecated in ORM 3.7, gone in 4.0): its count() is the total
         if( $entities instanceof Paginator ) {
             return $entities->count();
         }
