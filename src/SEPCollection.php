@@ -14,6 +14,8 @@ abstract class SEPCollection extends ForeachableCollection
 
     //<editor-fold defaultstate="collapsed" desc="*** 🍹 Class properties ***">
     protected int $countTotalBeforePagination = 0;
+    // the page whose total is still to be counted: see setEntities()
+    protected Page|Paginator|null $pageToCount = null;
     //</editor-fold>
 
     public function __construct(protected EntityManagerInterface $em) {}
@@ -75,7 +77,19 @@ abstract class SEPCollection extends ForeachableCollection
             ->clear()
             ->addEntities($entities);
 
-        $this->countTotalBeforePagination = $this->calculateTotalBeforePagination($entities);
+        // a page counts its total with a COUNT query of its own, which most loads never need (a side list, a box, a
+        // picker): it runs only when countTotalBeforePagination() is asked. Until then the property stays unset, so a
+        // subclass reading it directly gets PHP's "must not be accessed before initialization" Error, never a wrong 0
+        if( $entities instanceof Page || $entities instanceof Paginator ) {
+
+            $this->pageToCount = $entities;
+            unset($this->countTotalBeforePagination);
+
+        } else {
+
+            $this->pageToCount                  = null;
+            $this->countTotalBeforePagination   = $this->calculateTotalBeforePagination($entities);
+        }
 
         return $this;
     }
@@ -117,7 +131,16 @@ abstract class SEPCollection extends ForeachableCollection
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🔢 Count ***">
-    public function countTotalBeforePagination(): int { return $this->countTotalBeforePagination; }
+    public function countTotalBeforePagination() : int
+    {
+        if( !isset($this->countTotalBeforePagination) ) {
+
+            $this->countTotalBeforePagination   = $this->calculateTotalBeforePagination($this->pageToCount);
+            $this->pageToCount                  = null;
+        }
+
+        return $this->countTotalBeforePagination;
+    }
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Repository ***">
