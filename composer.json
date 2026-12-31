@@ -1,6 +1,6 @@
 {
   "name": "turbolabit/service-entity-plus-bundle",
-  "description": "",
+  "description": "A Symfony bundle to create \"ServiceEntities\": services that wrap a Doctrine entity",
   "type": "symfony-bundle",
   "license": "CC-BY-4.0",
   "authors": [{
@@ -10,7 +10,11 @@
   "require": {
     "php": "^8.3",
     "doctrine/orm": ">=3.7",
+    "doctrine/doctrine-bundle": "@stable",
     "turbolabit/php-foreachable": "dev-main"
+  },
+  "suggest": {
+    "doctrine/doctrine-migrations-bundle": "Only for the clean-slate migration, Version00000000000000"
   },
   "autoload": {
     "psr-4": {

@@ -2,7 +2,6 @@
 namespace TurboLabIt\ServiceEntityPlusBundle;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -19,6 +18,7 @@ abstract class SEPRepository extends ServiceEntityRepository
     const SortDirection DEFAULT_ORDER_DIRECTION = SortDirection::Descending;
 
     //<editor-fold defaultstate="collapsed" desc="*** 🍹 Class properties ***">
+    // by ID: merge into it with array_replace(), since array_merge() renumbers integer keys
     protected array $arrEntityCache         = [];
     protected array $arrAllEntitiesCache    = [];
     //</editor-fold>
@@ -185,16 +185,15 @@ abstract class SEPRepository extends ServiceEntityRepository
         $arrFromCache = [];
         foreach($arrIds as $id) {
 
-            $id = (string)$id;
+            $id     = (string)$id;
+            $entity = $this->arrEntityCache[$id] ?? null;
 
-            if( array_key_exists($id, $this->arrEntityCache) ) {
-
-                $arrFromCache[$id] = $this->arrEntityCache[$id];
-
-            } else {
-
+            // contains(): an entity removed, or detached by a clear() of the entity manager, must be loaded again
+            if( $entity === null || !$this->getEntityManager()->contains($entity) ) {
                 return false;
             }
+
+            $arrFromCache[$id] = $entity;
         }
 
         return $arrFromCache;
@@ -251,7 +250,7 @@ abstract class SEPRepository extends ServiceEntityRepository
     public function getByIdComplete(array $arrIds) : array
     {
         $arrResults = $this->internalGetById($this->getQueryBuilderComplete(), $arrIds);
-        $this->arrEntityCache = array_merge($this->arrEntityCache, $arrResults);
+        $this->arrEntityCache = array_replace($this->arrEntityCache, $arrResults);
         return $arrResults;
     }
 
@@ -313,7 +312,7 @@ abstract class SEPRepository extends ServiceEntityRepository
     public function getByTitleComplete(array $arrTitles) : array
     {
         $arrResults = $this->internalGetByTitle($this->getQueryBuilderComplete(), $arrTitles);
-        $this->arrEntityCache = array_merge($this->arrEntityCache, $arrResults);
+        $this->arrEntityCache = array_replace($this->arrEntityCache, $arrResults);
         return $arrResults;
     }
 
